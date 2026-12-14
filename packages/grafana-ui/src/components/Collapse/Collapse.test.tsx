@@ -73,6 +73,23 @@ describe('Collapse', () => {
     expect(screen.getByRole('button')).toHaveAttribute('data-analytics-id', 'query_options_toggle');
     expect(container.querySelector('[title="Spread title"]')).not.toBeInTheDocument();
   });
+
+  it('does not call onToggle and disables the toggle button when disabled', async () => {
+    const onToggle = jest.fn();
+    const { user } = setup(
+      <Collapse label={TEST_LABEL} onToggle={onToggle} disabled>
+        <div>Content</div>
+      </Collapse>
+    );
+
+    const toggle = screen.getByRole('button');
+    expect(toggle).toBeDisabled();
+
+    await user.click(toggle);
+    await user.click(screen.getByText(TEST_LABEL));
+
+    expect(onToggle).not.toHaveBeenCalled();
+  });
 });
 
 describe('ControlledCollapse', () => {
@@ -92,5 +109,21 @@ describe('ControlledCollapse', () => {
     expect(screen.getByText('Toggleable content')).toBeInTheDocument();
     expect(screen.getByRole('button')).toHaveAttribute('data-analytics-id', 'query_options_toggle');
     expect(container.querySelectorAll('[data-analytics-id]')).toHaveLength(1);
+  });
+
+  it('does not toggle content when disabled', async () => {
+    const onToggle = jest.fn();
+    const { user } = setup(
+      <ControlledCollapse label={TEST_LABEL} onToggle={onToggle} disabled>
+        <div>Toggleable content</div>
+      </ControlledCollapse>
+    );
+
+    expect(screen.queryByText('Toggleable content')).not.toBeInTheDocument();
+    await user.click(screen.getByText(TEST_LABEL));
+    await user.click(screen.getByRole('button'));
+
+    expect(screen.queryByText('Toggleable content')).not.toBeInTheDocument();
+    expect(onToggle).not.toHaveBeenCalled();
   });
 });
