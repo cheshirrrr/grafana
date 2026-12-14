@@ -110,4 +110,37 @@ describe('ConfirmButton', () => {
 
     expect(screen.getByRole('button', { name: 'Delete row' })).toHaveAttribute('data-analytics-id', 'row_deleted');
   });
+
+  it('cancels confirmation and restores focus when pressing Escape', async () => {
+    const onCancel = jest.fn();
+    render(
+      <ConfirmButton confirmText="Confirm delete" onCancel={onCancel} onConfirm={() => {}}>
+        Delete
+      </ConfirmButton>
+    );
+
+    const triggerButton = screen.getByRole('button', { name: 'Delete' });
+    await userEvent.click(triggerButton);
+    expect(screen.getByRole('button', { name: 'Confirm delete' })).toHaveFocus();
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Confirm delete' })).not.toBeInTheDocument();
+    expect(triggerButton).toHaveFocus();
+  });
+
+  it('does not call onCancel when pressing Escape before confirmation is open', async () => {
+    const onCancel = jest.fn();
+    render(
+      <ConfirmButton confirmText="Confirm delete" onCancel={onCancel} onConfirm={() => {}}>
+        Delete
+      </ConfirmButton>
+    );
+
+    screen.getByRole('button', { name: 'Delete' }).focus();
+    await userEvent.keyboard('{Escape}');
+
+    expect(onCancel).not.toHaveBeenCalled();
+  });
 });

@@ -79,18 +79,33 @@ export const ConfirmButton = ({
     if (event) {
       event.preventDefault();
     }
+    if (disabled) {
+      return;
+    }
 
     setShowConfirm(true);
     onClick?.();
+  };
+
+  const cancelConfirm = () => {
+    setShowConfirm(false);
+    mainButtonRef.current?.focus();
+    onCancel?.();
   };
 
   const onClickCancel = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (event) {
       event.preventDefault();
     }
-    setShowConfirm(false);
-    mainButtonRef.current?.focus();
-    onCancel?.();
+    cancelConfirm();
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (showConfirm && event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      cancelConfirm();
+    }
   };
 
   const onClickConfirm = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -133,10 +148,16 @@ export const ConfirmButton = ({
       </span>
       <div className={confirmButtonContainerClass}>
         <span className={confirmButtonClass}>
-          <Button size={size} variant={confirmVariant} onClick={onClickConfirm} ref={confirmButtonRef}>
+          <Button
+            size={size}
+            variant={confirmVariant}
+            onClick={onClickConfirm}
+            onKeyDown={onKeyDown}
+            ref={confirmButtonRef}
+          >
             {confirmText}
           </Button>
-          <Button size={size} fill="text" onClick={onClickCancel}>
+          <Button size={size} fill="text" onClick={onClickCancel} onKeyDown={onKeyDown}>
             <Trans i18nKey="grafana-ui.confirm-button.cancel">Cancel</Trans>
           </Button>
         </span>
