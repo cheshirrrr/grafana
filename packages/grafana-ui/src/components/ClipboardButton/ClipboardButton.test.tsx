@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { JSX } from 'react';
 
@@ -54,5 +54,73 @@ describe('ClipboardButton', () => {
 
     expect(clipboardText).toBe(textToCopy);
     expect(onClipboardCopy).toHaveBeenCalledWith(textToCopy);
+  });
+
+  it('should respect a custom successDuration', async () => {
+    const { user } = setup(
+      <ClipboardButton getText={() => 'Custom duration'} successDuration={500}>
+        Copy
+      </ClipboardButton>
+    );
+
+    await user.click(screen.getByRole('button'));
+    expect(await screen.findByText('Copied')).toBeInTheDocument();
+
+    act(() => {
+      jest.advanceTimersByTime(400);
+    });
+    expect(screen.getByText('Copied')).toBeInTheDocument();
+
+    act(() => {
+      jest.advanceTimersByTime(150);
+    });
+    expect(screen.queryByText('Copied')).not.toBeInTheDocument();
+  });
+
+  it('should reset the success timer when clicked again before timeout expires', async () => {
+    const onClipboardCopy = jest.fn();
+    const { user } = setup(
+      <ClipboardButton getText={() => 'Repeat copy'} onClipboardCopy={onClipboardCopy} successDuration={1000}>
+        Copy
+      </ClipboardButton>
+    );
+
+    const button = screen.getByRole('button');
+    await user.click(button);
+    expect(await screen.findByText('Copied')).toBeInTheDocument();
+
+    act(() => {
+      jest.advanceTimersByTime(700);
+    });
+    expect(screen.getByText('Copied')).toBeInTheDocument();
+
+    await user.click(button);
+    await waitFor(() => {
+      expect(onClipboardCopy).toHaveBeenCalledTimes(2);
+    });
+
+    act(() => {
+      jest.advanceTimersByTime(700);
+    });
+    expect(screen.getByText('Copied')).toBeInTheDocument();
+
+    act(() => {
+      jest.advanceTimersByTime(300);
+    });
+    expect(screen.queryByText('Copied')).not.toBeInTheDocument();
+  });
+
+  it('should skip showing the success toast when successDuration is 0', async () => {
+    const onClipboardCopy = jest.fn();
+    const { user } = setup(
+      <ClipboardButton getText={() => 'Silent copy'} onClipboardCopy={onClipboardCopy} successDuration={0}>
+        Copy
+      </ClipboardButton>
+    );
+
+    await user.click(screen.getByRole('button'));
+
+    expect(onClipboardCopy).toHaveBeenCalledWith('Silent copy');
+    expect(screen.queryByText('Copied')).not.toBeInTheDocument();
   });
 });

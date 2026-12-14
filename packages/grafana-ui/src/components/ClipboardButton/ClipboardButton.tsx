@@ -17,6 +17,8 @@ export type Props = ButtonProps & {
   onClipboardCopy?(copiedText: string): void;
   /** Callback when there was an error copying the text */
   onClipboardError?(copiedText: string, error: unknown): void;
+  /** Duration in milliseconds to show the copied success state. Defaults to 2000ms. Set to 0 to disable. */
+  successDuration?: number;
 };
 
 const SHOW_SUCCESS_DURATION = 2 * 1000;
@@ -33,24 +35,18 @@ export function ClipboardButton({
   getText,
   icon,
   variant,
+  successDuration = SHOW_SUCCESS_DURATION,
   ...buttonProps
 }: Props) {
   const styles = useStyles2(getStyles);
   const [showCopySuccess, setShowCopySuccess] = useState(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
-    let timeoutId: ReturnType<typeof setTimeout>;
-
-    if (showCopySuccess) {
-      timeoutId = setTimeout(() => {
-        setShowCopySuccess(false);
-      }, SHOW_SUCCESS_DURATION);
-    }
-
     return () => {
-      window.clearTimeout(timeoutId);
+      clearTimeout(timeoutRef.current);
     };
-  }, [showCopySuccess]);
+  }, []);
 
   const buttonRef = useRef<null | HTMLButtonElement>(null);
   const copyTextCallback = useCallback(async () => {
@@ -58,12 +54,18 @@ export function ClipboardButton({
 
     try {
       await copyTextToClipboard(textToCopy, buttonRef);
-      setShowCopySuccess(true);
+      if (successDuration > 0) {
+        clearTimeout(timeoutRef.current);
+        setShowCopySuccess(true);
+        timeoutRef.current = setTimeout(() => {
+          setShowCopySuccess(false);
+        }, successDuration);
+      }
       onClipboardCopy?.(textToCopy);
     } catch (e) {
       onClipboardError?.(textToCopy, e);
     }
-  }, [getText, onClipboardCopy, onClipboardError]);
+  }, [getText, onClipboardCopy, onClipboardError, successDuration]);
 
   const copiedText = t('clipboard-button.inline-toast.success', 'Copied');
   return (
