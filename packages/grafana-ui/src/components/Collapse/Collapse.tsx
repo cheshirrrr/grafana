@@ -80,6 +80,10 @@ const getStyles = (theme: GrafanaTheme2) => ({
     display: 'flex',
     gap: theme.spacing(1),
   }),
+  headerDisabled: css({
+    cursor: 'not-allowed',
+    color: theme.colors.text.disabled,
+  }),
   button: css({
     marginRight: 0,
   }),
@@ -103,19 +107,25 @@ export interface Props {
   onToggle?: (isOpen: boolean) => void;
   /** Additional class name for the root element */
   className?: string;
+  /** Disable toggling the collapse */
+  disabled?: boolean;
   /** @deprecated this prop is no longer used and will be removed in Grafana 13 */
   collapsible?: boolean;
   /** Custom data attributes (for example `data-analytics-id`), rendered on the toggle button */
   [key: `data-${string}`]: string | undefined;
 }
 
-export const ControlledCollapse = ({ isOpen, onToggle, ...otherProps }: React.PropsWithChildren<Props>) => {
+export const ControlledCollapse = ({ isOpen, onToggle, disabled, ...otherProps }: React.PropsWithChildren<Props>) => {
   const [open, setOpen] = useState(isOpen);
   return (
     <Collapse
       isOpen={open}
+      disabled={disabled}
       {...otherProps}
       onToggle={() => {
+        if (disabled) {
+          return;
+        }
         setOpen(!open);
         if (onToggle) {
           onToggle(!open);
@@ -136,6 +146,7 @@ export const Collapse = ({
   loading,
   onToggle,
   className,
+  disabled = false,
   children,
   ...restProps
 }: React.PropsWithChildren<Props>) => {
@@ -144,6 +155,9 @@ export const Collapse = ({
   const contentId = useId();
 
   const onClickToggle = () => {
+    if (disabled) {
+      return;
+    }
     if (onToggle) {
       onToggle(!isOpen);
     }
@@ -155,9 +169,10 @@ export const Collapse = ({
     <div className={panelClass}>
       {/* the inner button handles keyboard a11y. this is a convenience for mouse users */}
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
-      <div className={style.header} onClick={onClickToggle}>
+      <div className={cx(style.header, disabled && style.headerDisabled)} onClick={onClickToggle}>
         <IconButton
           {...pickDataAttributes(restProps)}
+          disabled={disabled}
           aria-describedby={labelId}
           aria-expanded={isOpen}
           aria-controls={contentId}
