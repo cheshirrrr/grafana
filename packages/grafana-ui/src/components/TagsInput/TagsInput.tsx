@@ -29,6 +29,8 @@ export interface Props {
   autoColors?: boolean;
   /** Maximum allowed length of a single tag. Defaults to 50 */
   maxLength?: number;
+  /** Maximum number of tags allowed */
+  maxTags?: number;
 }
 
 /**
@@ -50,6 +52,7 @@ export const TagsInput = forwardRef<HTMLInputElement, Props>(
       id,
       autoColors = true,
       maxLength = 50,
+      maxTags,
     },
     ref
   ) => {
@@ -58,6 +61,7 @@ export const TagsInput = forwardRef<HTMLInputElement, Props>(
     const styles = useStyles2(getStyles);
     const theme = useTheme2();
     const trimmedTagName = newTagName.trim();
+    const isAtMaxTags = maxTags !== undefined && tags.length >= maxTags;
 
     const onNameChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
       setNewTagName(event.target.value);
@@ -69,6 +73,9 @@ export const TagsInput = forwardRef<HTMLInputElement, Props>(
 
     const onAdd = (event?: React.MouseEvent | React.KeyboardEvent) => {
       event?.preventDefault();
+      if (isAtMaxTags || !trimmedTagName) {
+        return;
+      }
       if (!tags.includes(trimmedTagName)) {
         onChange(tags.concat(trimmedTagName));
       }
@@ -76,14 +83,16 @@ export const TagsInput = forwardRef<HTMLInputElement, Props>(
     };
 
     const onBlur = () => {
-      if (addOnBlur && trimmedTagName) {
+      if (addOnBlur && trimmedTagName && !isAtMaxTags) {
         onAdd();
       }
     };
 
     const onKeyboardAdd = (event: React.KeyboardEvent) => {
-      if (event.key === 'Enter' && trimmedTagName !== '') {
+      if (event.key === 'Enter' && trimmedTagName !== '' && !isAtMaxTags) {
         onAdd(event);
+      } else if (event.key === 'Backspace' && newTagName === '' && tags.length > 0 && !disabled) {
+        onChange(tags.slice(0, -1));
       }
     };
 
@@ -106,7 +115,7 @@ export const TagsInput = forwardRef<HTMLInputElement, Props>(
               className={styles.addButtonStyle}
               onClick={onAdd}
               size="md"
-              disabled={trimmedTagName.length <= 0}
+              disabled={disabled || trimmedTagName.length <= 0 || isAtMaxTags}
             >
               <Trans i18nKey="grafana-ui.tags-input.add">Add</Trans>
             </Button>

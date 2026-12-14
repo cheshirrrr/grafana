@@ -69,4 +69,41 @@ describe('TagsInput', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
   });
+
+  it('prevents adding more tags when maxTags is reached', async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    render(<TagsInput onChange={onChange} tags={['One', 'Two']} maxTags={2} addOnBlur />);
+
+    const input = screen.getByRole('textbox');
+    await user.type(input, 'Three');
+
+    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
+
+    await user.keyboard('{Enter}');
+    await user.tab();
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('removes the last tag when pressing Backspace in an empty input', async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    render(<TagsInput onChange={onChange} tags={['One', 'Two']} />);
+
+    await user.click(screen.getByRole('textbox'));
+    await user.keyboard('{Backspace}');
+
+    expect(onChange).toHaveBeenCalledWith(['One']);
+  });
+
+  it('does NOT remove a tag on Backspace when input has text', async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    render(<TagsInput onChange={onChange} tags={['One', 'Two']} />);
+
+    await user.type(screen.getByRole('textbox'), 'abc{Backspace}');
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });
