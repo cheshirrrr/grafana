@@ -124,6 +124,36 @@ describe('Carousel', () => {
     expect(previewImage).toHaveAttribute('src', testImages[3].path);
   });
 
+  it('navigates to the first and last images with Home and End keys', async () => {
+    render(<Carousel images={testImages} />);
+
+    await user.click(screen.getByText('Dashboard'));
+
+    await user.keyboard('{End}');
+    let previewImage = screen.getByTestId('carousel-full-image').querySelector('img');
+    expect(previewImage).toHaveAttribute('src', testImages[3].path);
+    expect(previewImage).toHaveAttribute('alt', testImages[3].name);
+
+    await user.keyboard('{Home}');
+    previewImage = screen.getByTestId('carousel-full-image').querySelector('img');
+    expect(previewImage).toHaveAttribute('src', testImages[0].path);
+    expect(previewImage).toHaveAttribute('alt', testImages[0].name);
+  });
+
+  it('keeps showing the only image when pressing Home or End on a single-image carousel', async () => {
+    render(<Carousel images={[testImages[0]]} />);
+
+    await user.click(screen.getByText('Alert rule'));
+
+    await user.keyboard('{End}');
+    let previewImage = screen.getByTestId('carousel-full-image').querySelector('img');
+    expect(previewImage).toHaveAttribute('src', testImages[0].path);
+
+    await user.keyboard('{Home}');
+    previewImage = screen.getByTestId('carousel-full-image').querySelector('img');
+    expect(previewImage).toHaveAttribute('src', testImages[0].path);
+  });
+
   it('closes the preview with the escape key', async () => {
     render(<Carousel images={testImages} />);
 

@@ -64,6 +64,18 @@ export const Carousel: React.FC<CarouselProps> = ({ images }) => {
     }
   };
 
+  const goToFirst = () => {
+    if (selectedIndex !== null && validImages.length > 0) {
+      setSelectedIndex(0);
+    }
+  };
+
+  const goToLast = () => {
+    if (selectedIndex !== null && validImages.length > 0) {
+      setSelectedIndex(validImages.length - 1);
+    }
+  };
+
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (selectedIndex === null) {
       return;
@@ -75,6 +87,14 @@ export const Carousel: React.FC<CarouselProps> = ({ images }) => {
         break;
       case 'ArrowLeft':
         goToPrevious();
+        break;
+      case 'Home':
+        event.preventDefault();
+        goToFirst();
+        break;
+      case 'End':
+        event.preventDefault();
+        goToLast();
         break;
       case 'Escape':
         closePreview();
